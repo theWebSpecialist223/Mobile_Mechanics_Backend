@@ -1,0 +1,91 @@
+from django.utils import timezone
+from rest_framework import serializers
+from . models import MechanicApplication, Mechanic
+
+
+class MechanicApplicationSerializer(serializers.ModelSerializer):
+    #used by the applicant to submit their application for review
+    class Meta:
+        model = MechanicApplication
+        fields = [
+            "id",
+            "applicant",
+            "status",
+            "full_legal_name",
+            "id_document",
+            "years_experience",
+            "certification_document",
+            "specializations",
+            "references",
+            "insurance_document",
+            "business_registration",
+            "background_check_consent",
+            "service_area",
+            "has_own_tools",
+            "reviewer_notes",
+            "reviewed_by",
+            "submitted_at",
+            "reviewed_at"
+        ]
+    
+    def validate(self, attrs):
+        #Hard gates for the application to be valid
+        if not attrs.get("background_check_consent"):
+            raise serializers.ValidationError("You must consent to a background check.")
+        if not attrs.get("insurance_document"):
+            raise serializers.ValidationError("You must provide proof of insurance.")
+        
+        return attrs
+    
+    def create(self, validated_data):
+        # Set the submitted_at timestamp to the current time
+        #client never submitted by user only logged in usr
+        validated_data["applicant"] = self.context["request"].user
+        return super().create(validated_data)
+    
+
+class MechanicApplicationReviewSerializer(serializers.ModelSerializer):
+    """
+    Used by staff only, to action an application in the review queue.
+    `decision` is write-only input, not a model field — it's what drives
+    which status the application actually ends up in.
+    """
+    
+    decision = serializers.ChoiceField(choices=["approve", "reject", "needs_info"], write_only=True)
+    
+    class Meta:
+        model = MechanicApplication
+        fields = ['decision', 'reviewer_notes']
+        
+    def update(self, instance, validated_data):
+        decision = validated_data.pop('decision')
+        instance.reviewer_notes = validated_data.get("reveiwer_notes", instance.reviewer_notes)
+        instance.reviewed_by = self.context["request"].user
+        instance.reviewed_at = timezone.now()
+        
+        if decision == 'approve':
+            instance.status = MechanicApplication.Status.APPROVED
+            # Create a Mechanic profile for the applicant
+            Mechanic.objects.create(
+                user=instance.applicant, 
+                application=instance,
+                defaults = {"specializations":instance.specializations}
+                )
+        elif decision == 'reject':
+            instance.status = MechanicApplication.Status.REJECTED
+            instance.save()
+        else:
+            instance.status = MechanicApplication.Status.NEEDS_INFO
+            instance.save()
+        
+        return 
+    
+    
+class MechanicSerializer(serializers.ModelSerializer):
+    """Read-only — the operational profile, once approved."""
+ 
+    class Meta:
+        model = Mechanic
+        fields = ["id", "specializations", "rating", "is_available", "created_at"]
+        read_only_fields = fields
+    
