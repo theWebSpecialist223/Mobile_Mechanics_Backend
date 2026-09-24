@@ -62,9 +62,6 @@ class Mechanic(models.Model):
     The operational profile — only created once a MechanicApplication is
     approved. This is what the (future) matching/dispatch logic queries.
 
-    NOTE: a `current_job = models.ForeignKey("jobs.Job", ...)` field belongs
-    here once the jobs app exists. Left out for now so migrations don't
-    break on a model that doesn't exist yet.
     """
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -78,6 +75,13 @@ class Mechanic(models.Model):
     rating = models.DecimalField(max_digits=3, decimal_places=2, default=5.0)
     is_available = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
+    current_job = models.ForeignKey(
+        "jobs.Job",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="+",
+    )
 
     def __str__(self):
         return f"Mechanic: {self.user.username}"

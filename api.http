@@ -14,12 +14,22 @@ POST http://localhost:8000/api/token/ HTTP/1.1
 Content-Type: application/json
 
 {
-    "username": "lord",
+    "username": "Ruva",
     "password": "mapenzi##"
 }
 
 ###
-GET http://localhost:8000/vehicles/ HTTP/1.1
+GET http://localhost:8000/jobs/48bb959b-a11b-4622-8b0f-0c3760d2aca7/ HTTP/1.1
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzg5NzQzMDc3LCJpYXQiOjE3ODk3NDI3NzcsImp0aSI6IjZjNTY2ZmU1YjFlOTRiODdiMTg1NzhhM2ZlZTEwZWY2IiwidXNlcl9pZCI6IjIifQ.3HmV_0e1imZdJhqqG-vFwDik_3iH73nLkQGlpgvdMDY
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzkwMjYwMTUxLCJpYXQiOjE3OTAyNTk4NTEsImp0aSI6IjRiMGIwZGE1MDUwOTQ4YWM5ZTBhYTMyNTc3M2UxNmRkIiwidXNlcl9pZCI6IjUifQ.M9mfZ-0L8mj4kT_mgHyObfZMZqSUEatuqIa7354V_Bc
+###
+POST http://localhost:8000/jobs/ HTTP/1.1
+Content-Type: application/json
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzkwMjYwMTUxLCJpYXQiOjE3OTAyNTk4NTEsImp0aSI6IjRiMGIwZGE1MDUwOTQ4YWM5ZTBhYTMyNTc3M2UxNmRkIiwidXNlcl9pZCI6IjUifQ.M9mfZ-0L8mj4kT_mgHyObfZMZqSUEatuqIa7354V_Bc
 
+{
+  "vehicle": "cc5ce178-c7b7-4131-9ff5-dabf3d6ff5f3",
+  "issue_description": "Car won't start, battery might be dead",
+  "latitude": -17.824858,
+  "longitude": 31.053028
+}

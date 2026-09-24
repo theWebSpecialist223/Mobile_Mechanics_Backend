@@ -6,7 +6,7 @@ class RegisterUserView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
     permission_classes = [AllowAny]
 
-class UserInfoView(generics.ListAPIView):
+class UserInfoView(generics.RetrieveAPIView):
     serializer_class = UserSerializer
     permission_classes = [IsAuthenticated]
     
