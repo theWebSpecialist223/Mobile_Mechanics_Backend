@@ -27,6 +27,8 @@ class MechanicApplicationSerializer(serializers.ModelSerializer):
             "submitted_at",
             "reviewed_at"
         ]
+        
+        read_only_fields = ["applicant"]
     
     def validate(self, attrs):
         #Hard gates for the application to be valid
@@ -59,26 +61,27 @@ class MechanicApplicationReviewSerializer(serializers.ModelSerializer):
         
     def update(self, instance, validated_data):
         decision = validated_data.pop('decision')
-        instance.reviewer_notes = validated_data.get("reveiwer_notes", instance.reviewer_notes)
+        instance.reviewer_notes = validated_data.get("reviewer_notes", instance.reviewer_notes)
         instance.reviewed_by = self.context["request"].user
         instance.reviewed_at = timezone.now()
-        
+
         if decision == 'approve':
             instance.status = MechanicApplication.Status.APPROVED
+            instance.save()
             # Create a Mechanic profile for the applicant
-            Mechanic.objects.create(
-                user=instance.applicant, 
+            Mechanic.objects.get_or_create(
+                user=instance.applicant,
                 application=instance,
-                defaults = {"specializations":instance.specializations}
-                )
+                defaults={"specializations": instance.specializations},
+            )
         elif decision == 'reject':
             instance.status = MechanicApplication.Status.REJECTED
             instance.save()
         else:
             instance.status = MechanicApplication.Status.NEEDS_INFO
             instance.save()
-        
-        return 
+
+        return instance
     
     
 class MechanicSerializer(serializers.ModelSerializer):

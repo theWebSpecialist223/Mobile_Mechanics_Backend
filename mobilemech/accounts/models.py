@@ -19,4 +19,4 @@ class User(AbstractUser):
     
     @property
     def is_approved_mechanic(self):
-        return hasattr(self, "mechanicprofile")
+        return hasattr(self, "mechanic_profile")

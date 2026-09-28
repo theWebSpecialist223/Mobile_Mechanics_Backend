@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-6%--g*&!dju=8ou7+pdfcsno+1^_)h2(b^(zlw45yxf(o3g=4i
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["192.168.1.100", "localhost"]
+ALLOWED_HOSTS = ["192.168.1.100", "localhost", "192.168.100.46"]
 
 
 # Application definition
@@ -140,6 +140,7 @@ REST_FRAMEWORK = {
         'rest_framework_simplejwt.authentication.JWTAuthentication',
         'rest_framework.authentication.SessionAuthentication',
     ]
+    
 }
 
 AUTH_USER_MODEL = 'accounts.User'

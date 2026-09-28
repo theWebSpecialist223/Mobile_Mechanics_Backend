@@ -14,14 +14,14 @@ POST http://localhost:8000/api/token/ HTTP/1.1
 Content-Type: application/json
 
 {
-    "username": "Ruva",
+    "username": "Gunda",
     "password": "mapenzi##"
 }
 
 ###
-GET http://localhost:8000/jobs/48bb959b-a11b-4622-8b0f-0c3760d2aca7/ HTTP/1.1
+GET http://localhost:8000/accounts/me/ HTTP/1.1
 Content-Type: application/json
-Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzkwMjYwMTUxLCJpYXQiOjE3OTAyNTk4NTEsImp0aSI6IjRiMGIwZGE1MDUwOTQ4YWM5ZTBhYTMyNTc3M2UxNmRkIiwidXNlcl9pZCI6IjUifQ.M9mfZ-0L8mj4kT_mgHyObfZMZqSUEatuqIa7354V_Bc
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzkwMjY3NjAyLCJpYXQiOjE3OTAyNjczMDIsImp0aSI6IjUzMTM0ZGE4MDJkMjQ2NjliZjk4ZjJiZDIxMjcyZTgxIiwidXNlcl9pZCI6IjYifQ.OCvGSGb2pJEjb-cgrrcbaSCFnK3N36FxxAs0jMz-d5Q
 ###
 POST http://localhost:8000/jobs/ HTTP/1.1
 Content-Type: application/json
@@ -33,3 +33,7 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiY
   "latitude": -17.824858,
   "longitude": 31.053028
 }
+
+eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzkwMjYxMDg1LCJpYXQiOjE3OTAyNjA3ODUsImp0aSI6IjQzZDZkZjhkOWE3OTRmMjliOTc3ODRkMzdmMmM0NmUxIiwidXNlcl9pZCI6IjYifQ._70bITr8VFALx3r_bIPxBk3M5W3pvrBcv3eYdnskoYg
+
+1d38de39-86d2-4b18-9036-2cc42e7c7772
