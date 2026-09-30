@@ -125,6 +125,12 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 
+# Uploaded files (mechanic application documents, etc.) are stored here
+# during development. MEDIA_ROOT must be set for Django FileField to work;
+# without it, uploads throw a ValueError when trying to save.
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
 
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration

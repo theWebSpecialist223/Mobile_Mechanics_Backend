@@ -43,7 +43,8 @@ class UserSerializer(serializers.ModelSerializer):
             'email',
             'phone_number',
             'role',
-            'is_approved_mechanic',           
+            'is_approved_mechanic',
+            'is_staff',            # needed by the app to route to AdminNavigator
         )
         
-        read_only_fields = fields
+        read_only_fields = fields

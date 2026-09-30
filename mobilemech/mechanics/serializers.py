@@ -5,11 +5,18 @@ from . models import MechanicApplication, Mechanic
 
 class MechanicApplicationSerializer(serializers.ModelSerializer):
     #used by the applicant to submit their application for review
+    applicant_username = serializers.CharField(source="applicant.username", read_only=True)
+    applicant_email = serializers.CharField(source="applicant.email", read_only=True)
+    applicant_phone = serializers.CharField(source="applicant.phone_number", read_only=True)
+
     class Meta:
         model = MechanicApplication
         fields = [
             "id",
             "applicant",
+            "applicant_username",
+            "applicant_email",
+            "applicant_phone",
             "status",
             "full_legal_name",
             "id_document",
@@ -86,9 +93,31 @@ class MechanicApplicationReviewSerializer(serializers.ModelSerializer):
     
 class MechanicSerializer(serializers.ModelSerializer):
     """Read-only — the operational profile, once approved."""
- 
+
     class Meta:
         model = Mechanic
         fields = ["id", "specializations", "rating", "is_available", "created_at"]
         read_only_fields = fields
-    
+
+
+class MechanicRosterSerializer(serializers.ModelSerializer):
+    """
+    Staff-only roster view — gives admins everything they need to make a
+    smart assignment: real name, username, specializations, rating, and
+    whether the mechanic is currently marked as available.
+    """
+    full_name = serializers.CharField(
+        source="application.full_legal_name", read_only=True
+    )
+    username = serializers.CharField(source="user.username", read_only=True)
+    service_area = serializers.CharField(
+        source="application.service_area", read_only=True
+    )
+
+    class Meta:
+        model = Mechanic
+        fields = [
+            "id", "username", "full_name", "service_area",
+            "specializations", "rating", "is_available", "created_at",
+        ]
+        read_only_fields = fields

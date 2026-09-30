@@ -4,11 +4,12 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import MechanicApplication
+from .models import MechanicApplication, Mechanic
 from .permissions import IsStaffReviewer
 from .serializers import (
     MechanicApplicationSerializer,
-    MechanicApplicationReviewSerializer
+    MechanicApplicationReviewSerializer,
+    MechanicRosterSerializer,
 )
 
 class SubmitApplicationView(generics.CreateAPIView):
@@ -52,6 +53,14 @@ class ApplicationQueueView(generics.ListAPIView):
             MechanicApplication.Status.UNDER_REVIEW
             ]
         )
+
+
+class ApplicationDetailView(generics.RetrieveAPIView):
+    """GET -> staff-only: view all details of a specific application."""
+    serializer_class = MechanicApplicationSerializer
+    permission_classes = [IsStaffReviewer]
+    queryset = MechanicApplication.objects.all()
+
     
 class ReviewApplicationView(generics.UpdateAPIView):
     """POST -> staff decision endpoint: approve / reject / needs_info."""
@@ -66,6 +75,18 @@ class ReviewApplicationView(generics.UpdateAPIView):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(MechanicApplicationSerializer(application).data)
-    
-    
-    
+
+
+class MechanicRosterView(generics.ListAPIView):
+    """
+    GET -> staff-only. Full list of all approved Mechanic profiles for the
+    admin assignment picker.  Ordered by rating descending so the best
+    mechanics naturally surface first, making the admin's choice easier.
+    """
+    serializer_class = MechanicRosterSerializer
+    permission_classes = [IsStaffReviewer]
+
+    def get_queryset(self):
+        return Mechanic.objects.select_related(
+            "user", "application"
+        ).order_by("-rating")

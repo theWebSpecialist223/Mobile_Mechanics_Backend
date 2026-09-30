@@ -11,6 +11,9 @@ class IsJobParticipant(permissions.BasePermission):
     """
     
     def has_object_permission(self, request, view, obj):
+        # Staff can view any job (needed for admin assign/detail screens)
+        if request.user.is_staff:
+            return True
         if obj.customer_id == request.user.id:
             return True
         mechanic_profile = getattr(request.user, "mechanic_profile", None)
