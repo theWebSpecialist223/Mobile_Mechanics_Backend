@@ -1,5 +1,6 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers  
+from .models import PushToken
 from django.contrib.auth.password_validation import validate_password
 
 User = get_user_model()
@@ -47,4 +48,20 @@ class UserSerializer(serializers.ModelSerializer):
             'is_staff',            # needed by the app to route to AdminNavigator
         )
         
-        read_only_fields = fields
+        read_only_fields = fields
+
+
+class PushTokenSerializer(serializers.Serializer):
+    expo_push_token = serializers.CharField(max_length=255)
+    device_id = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    
+    def create(self, validated_data):
+        user = self.context["request"].user
+        token, _ = PushToken.objects.update_or_create(
+            expo_push_token= validated_data["expo_push_token"],
+            defaults = {
+                "user": user,
+                "device_id": validated_data.get("device_id", "")
+            }
+        )
+        return token

@@ -3,5 +3,6 @@ from . import views
 
 urlpatterns = [
     path('register/', views.RegisterUserView.as_view(), name='register'),
-    path('me/', views.UserInfoView.as_view(),)
+    path('me/', views.UserInfoView.as_view()),
+    path("push-tokens/", views.RegisterPushTokenView.as_view(), name="register-push-token"),
 ]

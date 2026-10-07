@@ -1,6 +1,6 @@
 from rest_framework import generics
 from rest_framework.permissions import AllowAny, IsAuthenticated
-from .serializers import RegisterSerializer, UserSerializer
+from .serializers import RegisterSerializer, UserSerializer, PushTokenSerializer
 
 class RegisterUserView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
@@ -12,3 +12,16 @@ class UserInfoView(generics.RetrieveAPIView):
     
     def get_object(self):
         return self.request.user
+
+
+class RegisterPushTokenView(generics.CreateAPIView):
+    """POST -> registers (or re-links) an Expo push token for the current user.
+
+    update_or_create in the serializer keyed on the token itself handles
+    re-registration on every login automatically: reinstalls, token
+    rotation, and a device changing owners all just work without needing
+    explicit invalidation logic.
+    """
+
+    serializer_class = PushTokenSerializer
+    permission_classes = [IsAuthenticated]

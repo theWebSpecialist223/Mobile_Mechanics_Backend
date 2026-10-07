@@ -20,3 +20,12 @@ class User(AbstractUser):
     @property
     def is_approved_mechanic(self):
         return hasattr(self, "mechanic_profile")
+    
+class PushToken(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='push_tokens')
+    expo_push_token = models.CharField(max_length=255, unique=True)
+    device_id = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    def __str__(self):
+        return f"{self.user_id}-> {self.expo_push_token[:12]}..."

@@ -22,7 +22,6 @@ class VehicleSerializer(serializers.ModelSerializer):
             'year',
             'color',
             'vin',
-            'plate_number',
             # Service history
             'last_service_date',
             'last_service_type',
