@@ -35,7 +35,15 @@ class MechanicApplicationSerializer(serializers.ModelSerializer):
             "reviewed_at"
         ]
         
-        read_only_fields = ["applicant"]
+        # Applicant-managed identity / competence fields stay writable.
+        # All review-trail fields are server-managed — never written by the client.
+        read_only_fields = [
+            "applicant",
+            "status",
+            "reviewer_notes",
+            "reviewed_by",
+            "reviewed_at",
+        ]
     
     def validate(self, attrs):
         #Hard gates for the application to be valid
@@ -89,8 +97,55 @@ class MechanicApplicationReviewSerializer(serializers.ModelSerializer):
             instance.save()
 
         return instance
-    
-    
+
+
+class MechanicResubmitSerializer(serializers.ModelSerializer):
+    """
+    Applicant-facing update serializer — only available when the application
+    is in NEEDS_INFO state. Resets status back to SUBMITTED so the staff
+    review queue picks it up again.
+    """
+
+    class Meta:
+        model = MechanicApplication
+        fields = [
+            "full_legal_name",
+            "id_document",
+            "years_experience",
+            "certification_document",
+            "specializations",
+            "references",
+            "insurance_document",
+            "business_registration",
+            "background_check_consent",
+            "service_area",
+            "has_own_tools",
+        ]
+
+    def validate(self, attrs):
+        if not attrs.get("background_check_consent", self.instance.background_check_consent):
+            raise serializers.ValidationError("You must consent to a background check.")
+        if not (attrs.get("insurance_document") or self.instance.insurance_document):
+            raise serializers.ValidationError("You must provide proof of insurance.")
+        return attrs
+
+    def update(self, instance, validated_data):
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+        # Reset to submitted so it re-enters the review queue
+        instance.status = MechanicApplication.Status.SUBMITTED
+        instance.save()
+        return instance
+
+
+class MechanicAvailabilitySerializer(serializers.ModelSerializer):
+    """Mechanic-facing: toggle own availability on/off."""
+
+    class Meta:
+        model = Mechanic
+        fields = ["is_available"]
+
+
 class MechanicSerializer(serializers.ModelSerializer):
     """Read-only — the operational profile, once approved."""
 

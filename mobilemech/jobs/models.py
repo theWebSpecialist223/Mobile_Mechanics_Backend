@@ -42,8 +42,16 @@ class Job(models.Model):
     mechanic = models.ForeignKey(Mechanic, null=True, blank=True, on_delete=models.SET_NULL, related_name="jobs_assigned")
     vehicle = models.ForeignKey(Vehicle, on_delete=models.PROTECT, related_name="jobs")
     issue_description = models.TextField(blank=True)
-    latitude = models.DecimalField(max_digits=9, decimal_places=6)
-    longitude = models.DecimalField(max_digits=9, decimal_places=6)
+    latitude = models.DecimalField(
+        max_digits=9, decimal_places=6,
+        null=True, blank=True,
+        help_text="Required for repair/roadside jobs; optional for scheduled service"
+    )
+    longitude = models.DecimalField(
+        max_digits=9, decimal_places=6,
+        null=True, blank=True,
+        help_text="Required for repair/roadside jobs; optional for scheduled service"
+    )
 
     # --- Job type classification ---
     job_type = models.CharField(

@@ -25,7 +25,7 @@ SECRET_KEY = 'django-insecure-6%--g*&!dju=8ou7+pdfcsno+1^_)h2(b^(zlw45yxf(o3g=4i
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = ["192.168.1.100", "localhost", "192.168.100.46"]
+ALLOWED_HOSTS = ["192.168.1.101","192.168.1.100", "localhost", "192.168.100.46"]
 
 
 # Application definition
@@ -132,22 +132,21 @@ MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
 
-# Email
-# https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
-
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+# Email — use console backend for local dev so emails are printed to stdout.
+# Switch to SMTP or a transactional provider in production.
+EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
-        'rest_framework.authentication.SessionAuthentication',
-    ]
-    
-    
+        # SessionAuthentication omitted — this is a JWT-only mobile API.
+        # Keeping it would require CSRF tokens on session-auth requests.
+    ],
+    # Safe-by-default: any new view that forgets to set permissions
+    # will require a valid JWT rather than being wide open.
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
 }
 
 AUTH_USER_MODEL = 'accounts.User'

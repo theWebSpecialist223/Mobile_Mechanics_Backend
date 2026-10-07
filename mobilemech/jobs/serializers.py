@@ -144,6 +144,18 @@ class JobSerializer(serializers.ModelSerializer):
             )
         return value
 
+    def validate(self, attrs):
+        job_type = attrs.get("job_type", "repair")
+        # Coordinates are required for roadside/repair jobs so the mechanic
+        # can navigate to the customer. Scheduled service jobs are booked
+        # by the customer and dispatched manually, so location is optional.
+        if job_type == "repair":
+            if not attrs.get("latitude") or not attrs.get("longitude"):
+                raise serializers.ValidationError(
+                    {"latitude": "Location is required for breakdown/repair requests."}
+                )
+        return attrs
+
     def create(self, validated_data):
         # customer is never supplied by client — always the logged-in user
         validated_data["customer"] = self.context["request"].user

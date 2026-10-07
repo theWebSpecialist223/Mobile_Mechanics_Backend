@@ -14,7 +14,6 @@ class RegisterSerializer(serializers.ModelSerializer):
             'id',
             'username',
             'email',
-            'email',
             'phone_number',
             'password',
             'role'

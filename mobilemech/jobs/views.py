@@ -1,6 +1,7 @@
 from decimal import Decimal
 from django.utils import timezone
 from django.shortcuts import get_object_or_404
+from django.db import transaction
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import generics, status
 from rest_framework.response import Response
@@ -175,10 +176,28 @@ class AssignJobView(APIView):
         serializer.is_valid(raise_exception=True)
 
         mechanic = serializer.validated_data["mechanic"]
+
+        # --- Availability and active-job guard ---
+        if not mechanic.is_available:
+            return Response(
+                {"detail": "This mechanic is currently marked as unavailable."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        if mechanic.current_job is not None and mechanic.current_job_id != job.pk:
+            return Response(
+                {"detail": "This mechanic already has an active job assigned."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         job.mechanic = mechanic
         job.status = Job.Status.ASSIGNED
         job.accepted_at = timezone.now()   # record when an assignment was made
         job.save(update_fields=["mechanic", "status", "accepted_at", "updated_at"])
+
+        # Track current job on mechanic profile
+        mechanic.current_job = job
+        mechanic.save(update_fields=["current_job"])
+
         title, body = STATUS_MESSAGES["assigned"]
         send_push_notification.delay(str(job.customer_id), title, body, {"job_id":str(job.id)})
 
@@ -280,6 +299,11 @@ class AdvanceJobStatusView(APIView):
 
         job.save(update_fields=update_fields)
 
+        # Clear mechanic's current_job on terminal states
+        if new_status in (Job.Status.COMPLETED, Job.Status.CANCELLED) and job.mechanic:
+            job.mechanic.current_job = None
+            job.mechanic.save(update_fields=["current_job"])
+
         if new_status in STATUS_MESSAGES:
             title, body = STATUS_MESSAGES[new_status]
             send_push_notification.delay(str(job.customer_id), title, body, {"job_id": str(job.id)})
@@ -337,6 +361,11 @@ class MechanicJobUpdateView(APIView):
 
         job.save(update_fields=update_fields)
 
+        # Clear mechanic's current_job when the job is completed
+        if new_status == Job.Status.COMPLETED and job.mechanic:
+            job.mechanic.current_job = None
+            job.mechanic.save(update_fields=["current_job"])
+
         if new_status in STATUS_MESSAGES:
             title, body = STATUS_MESSAGES[new_status]
             send_push_notification.delay(str(job.customer_id), title, body, {"job_id": str(job.id)})
@@ -390,9 +419,10 @@ class AdminSendQuoteView(APIView):
 
     def post(self, request, pk):
         job = get_object_or_404(Job, pk=pk)
-        if job.status not in [Job.Status.DIAGNOSING, Job.Status.ASSIGNED, Job.Status.EN_ROUTE, Job.Status.QUOTED]:
+        # Enforce diagnosis gate: the mechanic must have already submitted findings
+        if job.status not in [Job.Status.DIAGNOSING, Job.Status.QUOTED]:
             return Response(
-                {"detail": f"Cannot send quotation when job status is '{job.status}'."},
+                {"detail": f"Cannot send quotation when job status is '{job.status}'. Mechanic must have submitted a diagnosis first."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -444,51 +474,54 @@ class CustomerPayJobView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
-        job = get_object_or_404(Job, pk=pk)
-
-        if job.customer != request.user and not request.user.is_staff:
-            return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
-
-        if job.status != Job.Status.QUOTED:
-            return Response(
-                {"detail": f"Cannot pay for a job with status '{job.status}'. Expected 'quoted'."},
-                status=status.HTTP_400_BAD_REQUEST,
+        with transaction.atomic():
+            job = get_object_or_404(
+                Job.objects.select_for_update(), pk=pk
             )
 
-        serializer = CustomerPayJobSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
+            if job.customer != request.user and not request.user.is_staff:
+                return Response({"detail": "Permission denied."}, status=status.HTTP_403_FORBIDDEN)
 
-        payment_method = serializer.validated_data["payment_method"]
-        payment_reference = serializer.validated_data.get("payment_reference", "").strip()
+            if job.status != Job.Status.QUOTED:
+                return Response(
+                    {"detail": f"Cannot pay for a job with status '{job.status}'. Expected 'quoted'."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
 
-        now = timezone.now()
-        inv_number = Invoice.generate_invoice_number()
+            serializer = CustomerPayJobSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
 
-        # Create official Invoice
-        Invoice.objects.update_or_create(
-            job=job,
-            defaults={
-                "invoice_number": inv_number,
-                "customer": job.customer,
-                "callout_fee": job.callout_fee,
-                "labor_fee": job.labor_fee,
-                "spares_fee": job.spares_total,
-                "total_amount": job.total_amount,
-                "payment_method": payment_method,
-                "payment_reference": payment_reference,
-                "is_paid": True,
-                "paid_at": now,
-            }
-        )
+            payment_method = serializer.validated_data["payment_method"]
+            payment_reference = serializer.validated_data.get("payment_reference", "").strip()
 
-        job.status = Job.Status.PAID
-        job.payment_method = payment_method
-        job.payment_reference = payment_reference
-        job.invoice_number = inv_number
-        job.paid_at = now
-        job.save(update_fields=[
-            "status", "payment_method", "payment_reference", "invoice_number", "paid_at", "updated_at"
-        ])
+            now = timezone.now()
+            inv_number = Invoice.generate_invoice_number()
+
+            # Create official Invoice
+            Invoice.objects.update_or_create(
+                job=job,
+                defaults={
+                    "invoice_number": inv_number,
+                    "customer": job.customer,
+                    "callout_fee": job.callout_fee,
+                    "labor_fee": job.labor_fee,
+                    "spares_fee": job.spares_total,
+                    "total_amount": job.total_amount,
+                    "payment_method": payment_method,
+                    "payment_reference": payment_reference,
+                    "is_paid": True,
+                    "paid_at": now,
+                }
+            )
+
+            job.status = Job.Status.PAID
+            job.payment_method = payment_method
+            job.payment_reference = payment_reference
+            job.invoice_number = inv_number
+            job.paid_at = now
+            job.save(update_fields=[
+                "status", "payment_method", "payment_reference", "invoice_number", "paid_at", "updated_at"
+            ])
 
         # Push to customer
         send_push_notification.delay(
@@ -519,6 +552,8 @@ class JobInvoiceDetailView(APIView):
 
     def get(self, request, pk):
         job = get_object_or_404(Job, pk=pk)
+        # Enforce participant-level object permission (customer, mechanic, or staff)
+        self.check_object_permissions(request, job)
         try:
             invoice = job.invoice
         except Invoice.DoesNotExist:
@@ -632,6 +667,13 @@ class JobFindingDecisionView(APIView):
             return Response(
                 {"detail": "Only the customer who requested this job can approve or decline findings."},
                 status=status.HTTP_403_FORBIDDEN,
+            )
+
+        # Prevent re-deciding an already resolved finding
+        if finding.customer_status != JobFinding.CustomerStatus.PENDING:
+            return Response(
+                {"detail": f"This finding has already been {finding.customer_status}. Decisions cannot be changed."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         serializer = JobFindingDecisionSerializer(data=request.data)
